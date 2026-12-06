@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# sigmaos-info — SigmaOS system information display.
+# Fastfetch/neofetch-style overview: OS, kernel, session, CPU, memory,
+# disk, GPU, theme. SigmaOS-native, read-only, safe on any system.
+#
+# Usage: sigmaos-info [--plain] [--no-logo] [--short] [--json]
+# Exit code: 0 on success, 1 on internal error.
+
+set -u
+
+PLAIN=0
+LOGO=1
+SHORT=0
+JSON=0
+
+usage() {
+    cat <<'EOF'
+Usage: sigmaos-info [OPTIONS]
+
+  --plain     Disable colors and the logo
+  --no-logo   Hide the ASCII logo
+  --short     One-line summary only
+  --json      Machine-readable JSON output
+  -h, --help  Show this help
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --plain)    PLAIN=1; shift ;;
+        --no-logo)  LOGO=0; shift ;;
+        --short)    SHORT=1; shift ;;
+        --json)     JSON=1; shift ;;
+        -h|--help)  usage; exit 0 ;;
+        *) echo "sigmaos-info: unknown option: $1" >&2; usage >&2; exit 1 ;;
+    esac
+done
+
+if [[ $PLAIN -eq 1 ]]; then LOGO=0; fi
+
+C_RESET=$'\e[0m'; C_BOLD=$'\e[1m'; C_DIM=$'\e[2m'
+C_ACCENT=$'\e[36m'; C_GREEN=$'\e[32m'; C_YELLOW=$'\e[33m'
+if [[ $PLAIN -eq 1 || ! -t 1 ]]; then
+    C_RESET=; C_BOLD=; C_DIM=; C_ACCENT=; C_GREEN=; C_YELLOW=
+fi
+
+# --- probes (each fail-safe) -----------------------------------------------
+
+os_pretty="SigmaOS"; os_id="sigmaos"; os_ver=""
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    os_pretty="${PRETTY_NAME:-$os_pretty}"
+    os_id="${ID:-$os_id}"
+    os_ver="${VERSION_ID:-}"
+fi
+
+kernel="$(uname -r 2>/dev/null || echo unknown)"
+host="$(hostname 2>/dev/null || echo unknown)"
+uptime_h="$(uptime -p 2>/dev/null | sed 's/^up //')"
+[[ -z "$uptime_h" ]] && uptime_h="$(cut -d. -f1 /proc/uptime 2>/dev/null) seconds"
+
+cpu_model="$(awk -F: '/model name/{sub(/^[ \t]+/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null)"
+[[ -z "$cpu_model" ]] && cpu_model="$(uname -m 2>/dev/null || echo unknown)"
+cpu_cores="$(nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo 2>/dev/null || echo '?')"
+
+mem_total_kb="$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+mem_avail_kb="$(awk '/MemAvailable/{print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+human_kb() { awk -v k="$1" 'BEGIN{ if(k>1048576) printf "%.1f GiB", k/1048576; else if(k>0) printf "%.0f MiB", k/1024; else print "?" }'; }
+mem_total="$(human_kb "$mem_total_kb")"
+mem_used_kb=$(( mem_total_kb > mem_avail_kb ? mem_total_kb - mem_avail_kb : 0 ))
+mem_used="$(human_kb "$mem_used_kb") / $mem_total"
+
+disk_line="$(df -h / 2>/dev/null | awk 'NR==2{print $3" used / "$2" total ("$5")"}')"
+[[ -z "$disk_line" ]] && disk_line="unknown"
+
+pkg_count="$(pacman -Qq 2>/dev/null | wc -l | tr -d ' ')"
+[[ -z "$pkg_count" ]] && pkg_count="?"
+
+shell_name="$(basename "${SHELL:-unknown}" 2>/dev/null)"
+session="console"
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then session="Wayland";
+elif [[ -n "${DISPLAY:-}" ]]; then session="X11"; fi
+desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-unknown}}"
+wm="${HYPRLAND_INSTANCE_SIGNATURE:+Hyprland}${SWAYSOCK:+sway}${i3_SOCKET_PATH:+i3}${KDE_FULL_SESSION:+KDE Plasma}"
+[[ -z "$wm" ]] && wm="${desktop}"
+
+theme=""
+if command -v sigmaos-theme-current >/dev/null 2>&1; then
+    theme="$(sigmaos-theme-current 2>/dev/null | head -1)"
+fi
+[[ -z "$theme" && -n "${SIGMAOS_THEME:-}" ]] && theme="$SIGMAOS_THEME"
+
+gpu=""
+if command -v lspci >/dev/null 2>&1; then
+    gpu="$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | sed 's/.*: //')"
+fi
+[[ -z "$gpu" && -r /sys/class/drm/card0/device/uevent ]] && \
+    gpu="$(grep -i driver /sys/class/drm/card0/device/uevent 2>/dev/null | cut -d= -f2)"
+[[ -z "$gpu" ]] && gpu="unknown"
+
+locale_v="$(locale 2>/dev/null | awk -F= '/^LANG=/{print $2; exit}')"
+[[ -z "$locale_v" ]] && locale_v="${LANG:-C}"
+
+shell_path="$(command -v bash 2>/dev/null || echo '?')"
+
+# --- output -----------------------------------------------------------------
+
+row() { printf '  %s%-13s%s %s\n' "$C_ACCENT" "$1" "$C_RESET" "$2"; }
+
+if [[ $JSON -eq 1 ]]; then
+    cat <<EOF
+{
+  "os": "$os_pretty", "os_id": "$os_id", "version": "$os_ver",
+  "hostname": "$host", "kernel": "$kernel", "uptime": "$uptime_h",
+  "cpu": "$cpu_model", "cpu_cores": $cpu_cores,
+  "memory": { "used": "$mem_used_kb", "total_kb": $mem_total_kb },
+  "disk_root": "$disk_line", "packages": "$pkg_count",
+  "shell": "$shell_name", "session": "$session",
+  "desktop": "$desktop", "wm": "$wm", "theme": "$theme",
+  "gpu": "$gpu", "locale": "$locale_v"
+}
+EOF
+    exit 0
+fi
+
+if [[ $SHORT -eq 1 ]]; then
+    printf '%s — %s — kernel %s — %s — %s\n' \
+        "$host" "$os_pretty" "$kernel" "$session" "$uptime_h"
+    exit 0
+fi
+
+if [[ $LOGO -eq 1 ]]; then
+    cat <<'LOGO'
+   _____ _                     _____
+  / ___/(_)________  _____________  / /__  ____ _____
+  \__ \/ / ___/ __ \/ ___/ ___/ _ \/ / _ \/ __ `/ __ \
+ ___/ / (__  ) /_/ (__  )__  )  __/ /  __/ /_/ / /_/ /
+/____/_/____/\____/____/____/_/ |_/_/\___/\__,_/ .___/
+                                             /_/
+LOGO
+fi
+
+printf '%s%s SigmaOS %s%s\n' "$C_BOLD" "$C_ACCENT" "$C_RESET" "$(printf '%.0s─' {1..40})"
+row "OS"        "$os_pretty ${os_ver:+(v$os_ver)}"
+row "Host"      "$host"
+row "Kernel"    "$kernel"
+row "Uptime"    "$uptime_h"
+row "CPU"       "$cpu_model ($cpu_cores threads)"
+row "Memory"    "$mem_used"
+row "Disk (/ )" "$disk_line"
+row "Packages"  "$pkg_count (pacman)"
+row "Shell"     "$shell_name ($shell_path)"
+row "Session"   "$session / $wm"
+row "Desktop"   "$desktop"
+[[ -n "$theme" ]] && row "Theme" "$theme"
+row "GPU"       "$gpu"
+row "Locale"    "$locale_v"
+exit 0

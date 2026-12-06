@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-info"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-info"
+license = "GPL-3.0-or-later"
+description = "System information display — OS, kernel, session, CPU, memory, disk, GPU, theme (fastfetch/neofetch-style, SigmaOS-native)."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["system_information"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; --help/--plain/--json/--short verified on Linux host"
+next_milestone = "Logo themes per SigmaOS theme; --export screenshot mode"
