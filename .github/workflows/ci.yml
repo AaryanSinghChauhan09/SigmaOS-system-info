@@ -33,3 +33,6 @@ jobs:
 
       - name: shellcheck (if available)
         run: command -v shellcheck >/dev/null && shellcheck -S warning sigmaos-info || true
+
+      - name: Smoke tests
+        run: bash tests/smoke.sh
