@@ -25,3 +25,7 @@ bash -n sigmaos-info
 - Fail-fast errors; secure defaults.
 - Read-only diagnostics: never write to the system.
 - Component manifest: `COMPONENT.toml`. Interconnect: `tools-sigmaos.sh`.
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-system-info-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
