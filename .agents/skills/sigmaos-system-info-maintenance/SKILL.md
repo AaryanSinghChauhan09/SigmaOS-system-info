@@ -1,6 +1,6 @@
 ---
 name: sigmaos-system-info-maintenance
-description: Maintain SigmaOS-system-info (sigmaos): System information display — OS, kernel, session, CPU, memory, disk, GPU, theme (fastfetch/neofetch-style, SigmaOS-native).
+description: "Maintain SigmaOS-system-info (sigmaos): System information display — OS, kernel, session, CPU, memory, disk, GPU, theme (fastfetch/neofetch-style, SigmaOS-native)."
 ---
 
 # SigmaOS-system-info Maintenance & Parity Skill
