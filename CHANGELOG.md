@@ -1,6 +1,7 @@
 # Changelog
 
-## [0.1.0] - 2026-12-06
+## Unreleased
 
 ### Added
-- Initial SigmaOS system-info component
+
+- initial SigmaOS-system-info component (2026-12-06, `aad2f31`)
