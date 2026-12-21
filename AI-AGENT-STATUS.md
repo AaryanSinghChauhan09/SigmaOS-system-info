@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-system-info
 - **Description:** System information display — OS, kernel, session, CPU, memory, disk, GPU, theme (fastfetch/neofetch-style, SigmaOS-native).
-- **Implementation:** shell tool(s): `sigmaos-info`
+- **Implementation:** 2 shell script(s), ~112 LOC + shell tool(s): `sigmaos-info`
 - **Language:** shell · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: fix build/test gates in wiki staging and agent rules (2026-12-21)
+- **Last commit:** docs(skill): fill maintenance status fields from STATUS.md (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
