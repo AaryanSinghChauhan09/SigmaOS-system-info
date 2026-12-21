@@ -25,12 +25,12 @@ Use this skill whenever modifying `SigmaOS-system-info` code, tests, manifests, 
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Stable
+- **Test Evidence:** bash -n clean; --help/--plain/--json/--short verified on Linux host
+- **Next Milestone:** Logo themes per SigmaOS theme; --export screenshot mode
+- **CI Workflows:** ci.yml
+- **Git State:** `main` @ 8fd740c; uncommitted changes present
 
 ## 3. Rules & Guidelines
 
